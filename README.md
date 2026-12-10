@@ -153,6 +153,12 @@ $DSH_HOME/memory/
 - 手动触发会漏整理：不点就不积累；注入块里的「上次整理」行让模型可以在会话收尾提一句。
 - 整理用单次模型调用而不是完整 agent：省成本、结果可预期，但不会自己读文件再决定要不要写，所以规则全部写进提示词。
 
+## 说在最后
+
+本项目几乎全部工作由 Agent 完成。LLM 为 `DeepSeek-V4.1-Flash`，Harness 为 DSH `v0.2.3-alpha.3`。两个会话完成工作，一个出设计稿 MD 文件，一个 Coding。这种方法可节约 token 用量并提高完成质量。
+
+感谢 RikkaHub 的作者 [@re-ovo](https://github.com/re-ovo)。本项目的原理几乎全部来自 [RikkaHub](https://github.com/rikkahub/rikkahub) 的记忆功能。
+
 ---
 
 <div align="center">
