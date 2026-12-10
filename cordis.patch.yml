@@ -1,0 +1,24 @@
+- insert:
+    - id: dsh-memory
+      name: '@local/dsh-memory'
+      config:
+        enabled: true
+        memoryDir: ''
+        consolidateModel: ''
+        batchSessions: 8
+        perSessionTurns: 12
+        onlyRecentDays: 30
+        perSessionChars: 60000
+        totalChars: 500000
+        maxToolSteps: 32
+        allowDelete: false
+        allowNewCategory: true
+        maintenance: true
+        injectChars: 20000
+        injectListChars: 6000
+        injectFileChars: 3000
+        injectFreshness: true
+        singleEntryLimitBytes: 8192
+        logRetain: 200
+        sensitiveGuard: true
+        reportRejected: true

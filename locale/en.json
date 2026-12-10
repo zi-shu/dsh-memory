@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Memory",
+    "description": "A local Markdown memory library kept in DSH_HOME/memory: profile.md, preferences.md, and one file per entry under category folders. Each session receives one budgeted memory block before its first request (profile, preferences, the entry-path catalog, the read and write rules), so the model can read a relevant entry with the normal read tool; later turns never re-inject it, which keeps the prompt cache intact. Writes happen only when you ask the model to remember, change, or forget something, and follow a fixed five-step protocol in the injected block. Open Memory in the sidebar and press “Consolidate memory” to catch up every session since its watermark, then run whole-library maintenance (merge, rename, split oversized entries, drop empty categories); the run shows a character estimate and asks for confirmation above the per-run limit, processes a bounded batch, records per-session watermarks in .state.json, and appends a change log. It reads sessions only through the DSH session-query service, sends the selected transcripts to the configured model, and writes files under the library path. Nothing runs automatically: no timer, no background daemon, and no injection while “Memory enabled” is off. Turning the plugin off leaves the Markdown files untouched.",
+    "detail": "docs/DETAIL.md"
+  }
+}
