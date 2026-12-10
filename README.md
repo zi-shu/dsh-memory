@@ -8,8 +8,9 @@
 
 要求 DSH `^0.2.3-alpha.3`。包里没有依赖、没有构建步骤，`index.js` 与 `client.js` 就是发布物。
 
+- 仓库地址：`install_bundle` 传 `https://github.com/zi-shu/dsh-memory.git`。
+- 安装包：从 [Releases](https://github.com/zi-shu/dsh-memory/releases) 下载 `local-dsh-memory-1.0.0.tgz`（54,565 字节），用它的绝对路径或 HTTPS 地址安装。
 - 本地目录：把本仓库放进 profile 依赖，`"@local/dsh-memory": "link:<仓库路径>"`，再把 `@local/dsh-memory` 加进 `dsh.profile.bundles`。
-- GitHub：本仓库为私有，`install_bundle` 用带凭据的 `https://<token>@github.com/zi-shu/dsh-memory.git` 安装。
 
 装上后侧栏出现「记忆」图标；库默认建在 `$DSH_HOME/memory`。许可证为 AGPL-3.0。
 
