@@ -18,8 +18,10 @@
 
 | 插件 | DSH | 整理模型下拉 |
 |---|---|---|
-| v1.0.1 | `0.2.3-alpha.4`（实测）、`0.2.3-alpha.3` | 优先 `modelController.catalog()`，缺该服务时退回 `sessionController.modelCatalog()` |
-| v1.0.0 | `≤ 0.2.3-alpha.2`（未实测） | 只认 `sessionController.modelCatalog()`；从 `0.2.3-alpha.3` 起该接口移除，下拉读不到目录，只能手填 `provider/model` |
+| v1.0.1 | `0.2.3-alpha.4`（实测）；`0.2.3-alpha.3` 走新接口、更早版本走旧接口兜底（这两段未在真机实测，旧接口分支有单测） | 优先 `modelController.catalog()`，缺该服务时退回 `sessionController.modelCatalog()` |
+| v1.0.0 | 只在 `≤ 0.2.3-alpha.2` 有意义（未实测）；`0.2.3-alpha.3` 起目录读不到 | 只认 `sessionController.modelCatalog()` |
+
+老版本的 DSH 不需要留在 v1.0.0：v1.0.1 向下兼容，缺 `modelController` 时自动走旧接口，`engines.dsh` 也与 v1.0.0 相同。只有 DSH `≤ 0.2.3-alpha.2` 且坚持不换插件版本时，1.0.0 才和 1.0.1 等价。
 
 DSH `0.2.3-alpha.3` 把供应商目录从会话控制器搬到设置控制器（Remote 命名空间 `session.modelCatalog` → `models.catalog`）。升级 DSH 后如果下拉变空、页面提示「读不到供应商目录」，就是撞上这次迁移，换 v1.0.1。
 

@@ -10,6 +10,10 @@
 - 现在优先读 `modelController.catalog()`，服务不存在时退回 `sessionController.modelCatalog()`，两个旧版本都能用；两个都没有时日志写明找过哪两个入口。
 - 目录读取与字段投影拆到 `lib/catalog.js`，加 6 条单测覆盖新接口、旧接口、两者并存、抛错、缺服务、缺字段。
 
+### 文档
+
+- README 的兼容性表写明 v1.0.1 向下兼容：老版本 DSH 不需要留在 v1.0.0，缺 `modelController` 时自动走旧接口。
+
 ## v1.0.0 — 2026-12-10
 
 首个版本。
