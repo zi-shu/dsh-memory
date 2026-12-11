@@ -2,17 +2,26 @@
 
 本地 Markdown 记忆库插件。每个会话开始时注入一份记忆清单，模型按需读条目；写入口径只在用户明确要求时触发；整库积累由侧栏「记忆」页手动整理。
 
-编写时间：2026-12-10
+编写时间：2026-12-10；v1.0.1 修复：2026-12-11（DSH 0.2.3-alpha.3 起供应商目录改到 `modelController.catalog()`）
 
 ## 安装
 
 要求 DSH `^0.2.3-alpha.3`。包里没有依赖、没有构建步骤，`index.js` 与 `client.js` 就是发布物。
 
 - 仓库地址：`install_bundle` 传 `https://github.com/zi-shu/dsh-memory.git`。
-- 安装包：从 [Releases](https://github.com/zi-shu/dsh-memory/releases) 下载 `local-dsh-memory-1.0.0.tgz`，用它的绝对路径或 HTTPS 地址安装。资产页面列出该包的字节数与 SHA-256。
+- 安装包：从 [Releases](https://github.com/zi-shu/dsh-memory/releases) 下载 `local-dsh-memory-1.0.1.tgz`，用它的绝对路径或 HTTPS 地址安装。资产页面列出该包的字节数与 SHA-256。
 - 本地目录：把本仓库放进 profile 依赖，`"@local/dsh-memory": "link:<仓库路径>"`，再把 `@local/dsh-memory` 加进 `dsh.profile.bundles`。
 
 装上后侧栏出现「记忆」图标；库默认建在 `$DSH_HOME/memory`。许可证为 AGPL-3.0。
+
+## 兼容性
+
+| 插件 | DSH | 整理模型下拉 |
+|---|---|---|
+| v1.0.1 | `0.2.3-alpha.4`（实测）、`0.2.3-alpha.3` | 优先 `modelController.catalog()`，缺该服务时退回 `sessionController.modelCatalog()` |
+| v1.0.0 | `≤ 0.2.3-alpha.2`（未实测） | 只认 `sessionController.modelCatalog()`；从 `0.2.3-alpha.3` 起该接口移除，下拉读不到目录，只能手填 `provider/model` |
+
+DSH `0.2.3-alpha.3` 把供应商目录从会话控制器搬到设置控制器（Remote 命名空间 `session.modelCatalog` → `models.catalog`）。升级 DSH 后如果下拉变空、页面提示「读不到供应商目录」，就是撞上这次迁移，换 v1.0.1。
 
 ## 它做什么
 
@@ -140,7 +149,9 @@ $DSH_HOME/memory/
 
 ## 整理用的模型怎么选
 
-页面不让你手填 `provider/model`，而是给一个下拉：选项来自 `sessionController.modelCatalog()`——就是输入框上方那个模型选择器用的同一份目录，只列当前真的能路由的供应商（有 key、适配器已注册），按供应商分组。
+页面不让你手填 `provider/model`，而是给一个下拉：选项来自 `modelController.catalog()`——就是输入框上方那个模型选择器用的同一份目录（Remote 上叫 `models.catalog()`），只列当前真的能路由的供应商（有 key、适配器已注册），按供应商分组。
+
+- DSH 0.2.3-alpha.3 起目录挂在设置控制器上；更早的 DSH 没有 `modelController`，插件退回旧的 `sessionController.modelCatalog()`。
 
 - 选「跟随默认模型」则读 `agentDefaultModel` 当前默认。
 - 目录读不到时（服务缺失或抛错）退化为手填输入框，并在 `.log` 里留一行原因。
@@ -156,7 +167,7 @@ $DSH_HOME/memory/
 
 ## 说在最后
 
-本项目几乎全部工作由 Agent 完成。LLM 为 `DeepSeek-V4.1-Flash`，Harness 为 DSH `v0.2.3-alpha.3`。两个会话完成工作，一个出设计稿 MD 文件，一个 Coding。这种方法可节约 token 用量并提高完成质量。
+本项目几乎全部工作由 Agent 完成。LLM 为 `DeepSeek-V4.1-Flash`，Harness 为 DSH `v0.2.3-alpha.3`（v1.0.1 修复时运行在 `v0.2.3-alpha.4`）。两个会话完成工作，一个出设计稿 MD 文件，一个 Coding。这种方法可节约 token 用量并提高完成质量。
 
 感谢 RikkaHub 的作者 [@re-ovo](https://github.com/re-ovo)。本项目的原理几乎全部来自 [RikkaHub](https://github.com/rikkahub/rikkahub) 的记忆功能。
 

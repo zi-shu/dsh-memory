@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-memory",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Local Markdown memory library: one injected catalog per session, on-demand reads, manual whole-library consolidation.",

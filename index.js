@@ -17,6 +17,7 @@ import path from 'node:path'
 import os from 'node:os'
 
 import { estimateConsolidation, runConsolidation } from './lib/consolidate.js'
+import { projectModelCatalog, readModelCatalog } from './lib/catalog.js'
 import { migrateLibrary } from './lib/migrate.js'
 import {
   appendLog,
@@ -232,40 +233,14 @@ export function apply(ctx, rawConfig) {
   const loadModelCatalog = async (refresh = false) => {
     const now = Date.now()
     if (!refresh && catalogCache.value !== null && now - catalogCache.at < 60_000) return catalogCache.value
-    const controllerService = ctx.get('sessionController')
-    let catalog = null
-    let error = null
-    if (controllerService === undefined || typeof controllerService.modelCatalog !== 'function') {
-      error = 'session-controller-unavailable'
-    } else {
-      try { catalog = await controllerService.modelCatalog() } catch (cause) {
-        error = cause instanceof Error ? cause.message : String(cause)
-      }
-    }
+    const { catalog, error } = await readModelCatalog(ctx)
     if (error !== null) {
       // One line, so a page that shows only "follow the default" leaves a trace
       // of why in the change log instead of failing silently.
       await appendLog(root, [`[${new Date().toISOString()}] 读取供应商目录失败：${error}`], config.logRetain)
         .catch(() => undefined)
     }
-    const value = {
-      available: catalog !== null,
-      error,
-      default: catalog?.default === undefined || catalog?.default === null
-        ? null
-        : { provider: catalog.default.provider, model: catalog.default.model },
-      groups: (catalog?.groups ?? []).map(group => ({
-        id: group.id,
-        name: group.name ?? group.id,
-        models: (group.models ?? []).map(model => ({ id: model.id, name: model.name ?? model.id })),
-      })),
-      failures: (catalog?.failures ?? []).map(failure => ({
-        id: failure.id,
-        name: failure.name ?? failure.id,
-        message: failure.message ?? '',
-      })),
-      at: now,
-    }
+    const value = projectModelCatalog(catalog, error, now)
     catalogCache.at = now
     catalogCache.value = value
     return value

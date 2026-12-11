@@ -1,5 +1,15 @@
 # 变更记录
 
+## v1.0.1 — 2026-12-11
+
+修复 DSH 升级后「整理用的模型」读不到供应商目录。
+
+### 修复
+
+- DSH 0.2.3-alpha.3 起，供应商目录从 `sessionController.modelCatalog()` 迁到设置控制器的 `modelController.catalog()`（对应的 Remote 命名空间也从 `session.modelCatalog` 改成 `models.catalog`）。v1.0.0 只调旧接口，升级后取到 `session-controller-unavailable`，页面退化为手填并显示「读不到供应商目录」。
+- 现在优先读 `modelController.catalog()`，服务不存在时退回 `sessionController.modelCatalog()`，两个旧版本都能用；两个都没有时日志写明找过哪两个入口。
+- 目录读取与字段投影拆到 `lib/catalog.js`，加 6 条单测覆盖新接口、旧接口、两者并存、抛错、缺服务、缺字段。
+
 ## v1.0.0 — 2026-12-10
 
 首个版本。
@@ -28,7 +38,7 @@
 - 侧栏图标带角标，有失败会话或正在运行时显示数量。
 - 四个写动作走本插件注册的 `/memory-plugin/api` handler 路由；打开记忆库目录、取消整理、刷新供应商目录。
 - 设置分四组：整理、注入、存储、安全。越界值钳制后落盘，只写用户改动的键。
-- 整理模型从 `sessionController.modelCatalog()` 取，按供应商分组，读不到时退化为手填并记日志；目录缓存 60 秒，可强制刷新。
+- 整理模型从 `sessionController.modelCatalog()` 取（v1.0.1 起改为 `modelController.catalog()` 优先），按供应商分组，读不到时退化为手填并记日志；目录缓存 60 秒，可强制刷新。
 
 ### 安全
 
