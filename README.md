@@ -1,18 +1,20 @@
-# 适用于DSH的Rikkahub同款记忆管理功能 插件版
+# 卡片盒 dsh-zettel —— 适用于 DSH 的本地 Markdown 记忆库
 
 本地 Markdown 记忆库插件。每个会话开始时注入一份记忆清单，模型按需读条目；写入口径只在用户明确要求时触发；整库积累由侧栏「记忆」页手动整理。
 
-编写时间：2026-12-10；v1.0.1 修复：2026-12-11（DSH 0.2.3-alpha.3 起供应商目录改到 `modelController.catalog()`）；v1.1.0：2026-12-13（按轮增量、全库正文判重、思考强度）
+编写时间：2026-12-10；v1.0.1 修复：2026-12-11（DSH 0.2.3-alpha.3 起供应商目录改到 `modelController.catalog()`）；v1.1.0：2026-12-13（按轮增量、全库正文判重、思考强度）；改名：2026-12-13
+
+名字取自卡片盒（Zettelkasten）：一个事实一张卡，注入的清单就是卡片目录。机制与 RikkaHub 的记忆功能同源，出处在文末注明。
 
 ## 安装
 
 要求 DSH `^0.2.3-alpha.3`。包里没有依赖、没有构建步骤，`index.js` 与 `client.js` 就是发布物。
 
-- 仓库地址：`install_bundle` 传 `https://github.com/zi-shu/dsh-memory.git`。
-- 安装包：从 [Releases](https://github.com/zi-shu/dsh-memory/releases) 下载 `local-dsh-memory-1.1.0.tgz`，用它的绝对路径或 HTTPS 地址安装。资产页面列出该包的字节数与 SHA-256。
-- 本地目录：把本仓库放进 profile 依赖，`"@local/dsh-memory": "link:<仓库路径>"`，再把 `@local/dsh-memory` 加进 `dsh.profile.bundles`。
+- 仓库地址：`install_bundle` 传 `https://github.com/zi-shu/dsh-zettel.git`。
+- 安装包：从 [Releases](https://github.com/zi-shu/dsh-zettel/releases) 下载最新的 `.tgz`，用它的绝对路径或 HTTPS 地址安装。资产页面列出该包的字节数与 SHA-256。
+- 本地目录：把本仓库放进 profile 依赖，`"dsh-zettel": "link:<仓库路径>"`，再把 `dsh-zettel` 加进 `dsh.profile.bundles`。
 
-装上后侧栏出现「记忆」图标；库默认建在 `$DSH_HOME/memory`。许可证为 AGPL-3.0。
+装上后侧栏出现「记忆」图标；库默认建在 `$DSH_HOME/memory`，改名不动这个路径，已有条目不用迁移。许可证为 AGPL-3.0。
 
 ## 兼容性
 

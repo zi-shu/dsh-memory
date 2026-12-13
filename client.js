@@ -8,7 +8,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@local/dsh-memory',
+  id: 'dsh-zettel',
   factory(require) {
     const React = require('react')
     const h = React.createElement

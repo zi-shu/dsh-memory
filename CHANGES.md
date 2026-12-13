@@ -1,5 +1,15 @@
 # 变更记录
 
+## 未发布 — 改名为 dsh-zettel（2026-12-13）
+
+只换标识，不动功能。
+
+- 包名 `@local/dsh-memory` → `dsh-zettel`，Cordis 插件 id `dsh-memory` → `dsh-zettel`，客户端模块 id 同步改。
+- 仓库计划同步改为 `zi-shu/dsh-zettel`；旧地址由 GitHub 301 跳转，旧 tag 与旧安装包不动。
+- 记忆库路径仍是 `$DSH_HOME/memory`，`memoryDir` 设置不变，已有条目无需迁移。
+- 名里不再出现他人项目名；RikkaHub 的出处写在 README 首段与文末。
+- 装过的要重装一次：profile 依赖名从 `@local/dsh-memory` 改成 `dsh-zettel`，`dsh.profile.bundles` 里那条也一起改，再跑一次 profile 安装。
+
 ## v1.1.0 — 2026-12-13
 
 按 RikkaHub `MemoryConsolidator` / `MemoryPrompts` 的提取流程重做整理，并加上思考强度。

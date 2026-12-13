@@ -1,6 +1,6 @@
 - insert:
-    - id: dsh-memory
-      name: '@local/dsh-memory'
+    - id: dsh-zettel
+      name: 'dsh-zettel'
       config:
         enabled: true
         memoryDir: ''
