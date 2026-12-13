@@ -17,6 +17,8 @@ window.__ModuleLoader__.load({
     const NS = 'memory.page'
     const API = '/memory-plugin/api'
     const PANEL_ID = 'memory'
+    /** Must match the Host's `PLUGIN_VERSION`; a mismatch means the Host was not reloaded. */
+    const HOST_VERSION = '1.1.0'
 
     const ZH = {
       panel: '记忆',
@@ -25,6 +27,7 @@ window.__ModuleLoader__.load({
       loading: '读取中…',
       loadFailed: '读取失败：{reason}',
       retry: '重试',
+      hostStale: '宿主插件还是旧版本（{version}），新的整理逻辑和思考强度不会生效。重启 DSH 后刷新本页。',
       enabledOff: '记忆已关闭：不注入、不整理。在下方「整理」里打开「启用记忆」。',
       statEntries: '条目',
       statCategories: '类目',
@@ -67,6 +70,7 @@ window.__ModuleLoader__.load({
       save: '保存设置',
       saving: '保存中…',
       saved: '已保存。',
+      effortNotSaved: '思考强度没有保存：宿主插件还是旧版本。值先留在输入框里，重启 DSH 后重新保存。',
       saveFailed: '保存失败：{reason}',
       settingsTitle: '设置',
       groupConsolidate: '整理',
@@ -82,6 +86,20 @@ window.__ModuleLoader__.load({
       hintTotalChars: '单次总字符上限',
       hintSteps: '单次操作上限',
       hintModel: '整理用的模型',
+      hintReasoning: '思考强度',
+      currentModel: '整理模型',
+      currentEffort: '思考强度',
+      effortModelDefault: '模型默认',
+      effortUnsaved: '（未保存）',
+      modelUnresolved: '未解析',
+      reasoningFollowDefault: '跟随模型默认',
+      reasoningFollowModel: '跟随模型默认（{effort}）',
+      reasoningLoading: '读取可用档位…',
+      reasoningUnsupported: '所选模型不支持思考强度，按模型默认。',
+      reasoningUnknown: '所选模型不在目录中，可手填 low / high / max；不支持时会回退到模型默认。',
+      reasoningUnavailable: '读不到模型目录，可手填 low / high / max；不支持时会回退到模型默认。',
+      reasoningManualHint: '目录未提供该模型的档位，可手填 low / high / max；不支持时会回退到模型默认。',
+      reasoningManualPlaceholder: 'low / high / max',
       modelFollowDefault: '跟随默认模型（{model}）',
       modelFollowDefaultPlain: '跟随默认模型',
       modelLoading: '读取供应商…',
@@ -114,6 +132,7 @@ window.__ModuleLoader__.load({
       loading: 'Loading…',
       loadFailed: 'Could not load: {reason}',
       retry: 'Retry',
+      hostStale: 'The Host plugin is still an older version ({version}); the new consolidation and reasoning-effort settings are not active. Restart DSH, then refresh this page.',
       enabledOff: 'Memory is off: nothing is injected or consolidated. Turn on “Memory enabled” under Consolidate below.',
       statEntries: 'entries',
       statCategories: 'categories',
@@ -156,6 +175,7 @@ window.__ModuleLoader__.load({
       save: 'Save settings',
       saving: 'Saving…',
       saved: 'Saved.',
+      effortNotSaved: 'The reasoning effort was not saved: the Host plugin is still an older version. The value stays in the field; restart DSH, then save again.',
       saveFailed: 'Could not save: {reason}',
       settingsTitle: 'Settings',
       groupConsolidate: 'Consolidate',
@@ -171,6 +191,20 @@ window.__ModuleLoader__.load({
       hintTotalChars: 'Characters per run',
       hintSteps: 'Operations per session',
       hintModel: 'Consolidation model',
+      hintReasoning: 'Reasoning effort',
+      currentModel: 'Consolidation model',
+      currentEffort: 'Reasoning effort',
+      effortModelDefault: 'model default',
+      effortUnsaved: '(not saved)',
+      modelUnresolved: 'unresolved',
+      reasoningFollowDefault: 'Follow the model default',
+      reasoningFollowModel: 'Follow the model default ({effort})',
+      reasoningLoading: 'Reading available levels…',
+      reasoningUnsupported: 'This model accepts no reasoning effort; the model default is used.',
+      reasoningUnknown: 'This model is not in the catalog. Type low / high / max; an unsupported value falls back to the model default.',
+      reasoningUnavailable: 'The model catalog is unavailable. Type low / high / max; an unsupported value falls back to the model default.',
+      reasoningManualHint: 'This catalog entry has no effort metadata. Type low / high / max; an unsupported value falls back to the model default.',
+      reasoningManualPlaceholder: 'low / high / max',
       modelFollowDefault: 'Follow the default ({model})',
       modelFollowDefaultPlain: 'Follow the default',
       modelLoading: 'Reading providers…',
@@ -408,6 +442,69 @@ window.__ModuleLoader__.load({
           group.models.map(model => h('option', { key: model.value, value: model.value }, model.label))))))
     }
 
+    // The effort choices are adapter-owned. When the catalog carries the
+    // metadata, show exactly those levels. A catalog from an older Host (or an
+    // uncatalogued model) has no metadata at all: do not claim the model
+    // "does not support" effort, let the user type one instead.
+    function EffortRow(props) {
+      const t = props.t
+      const efforts = Array.isArray(props.efforts) ? props.efforts : []
+      const current = String(props.value ?? '')
+      const field = (control, note) => h('div', { className: 'dsm-field' },
+        h('span', null, props.label),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+          control,
+          note === null ? null : h('span', { className: 'dsm-note' }, note)))
+      const manual = (note) => field(h('input', {
+        className: 'dsm-input',
+        type: 'text',
+        value: current,
+        placeholder: t('reasoningManualPlaceholder'),
+        onChange: event => props.onChange(event.target.value),
+      }), note)
+
+      if (props.loading === true) {
+        return field(h('input', {
+          className: 'dsm-input',
+          type: 'text',
+          value: current,
+          placeholder: t('reasoningLoading'),
+          disabled: true,
+        }), null)
+      }
+      if (props.unavailable === true) return manual(t('reasoningUnavailable'))
+      if (props.known === false) return manual(t('reasoningUnknown'))
+      if (props.reasoningKnown === false) return manual(t('reasoningManualHint'))
+      if (efforts.length === 0) {
+        return field(h('input', {
+          className: 'dsm-input',
+          type: 'text',
+          value: current,
+          disabled: true,
+        }), t('reasoningUnsupported'))
+      }
+
+      const defaultValue = typeof props.defaultEffort === 'string' ? props.defaultEffort : ''
+      const defaultEffort = efforts.find(effort => effort.id === defaultValue)
+      const follow = defaultEffort === undefined
+        ? t('reasoningFollowDefault')
+        : interpolate(t('reasoningFollowModel'), { effort: defaultEffort.name })
+      const currentKnown = current.length > 0 && efforts.some(effort => effort.id === current)
+      return field(h('select', {
+        className: 'dsm-input',
+        value: current,
+        onChange: event => props.onChange(event.target.value),
+      },
+      h('option', { value: '' }, follow),
+      current.length > 0 && !currentKnown
+        ? h('option', { value: current }, interpolate(t('modelCurrent'), { value: current }))
+        : null,
+      efforts.map(effort => h('option', { key: effort.id, value: effort.id },
+        String(effort.description ?? '').length > 0
+          ? `${effort.name} — ${effort.description}`
+          : effort.name))), null)
+    }
+
     function MemoryPage(props) {
       const [status, setStatus] = useState(null)
       const [error, setError] = useState(null)
@@ -538,8 +635,21 @@ window.__ModuleLoader__.load({
         try {
           const payload = await request('settings', { method: 'POST', body: { settings: draft } })
           if (!mounted.current) return
-          setDraft(normalizeSettings(payload?.settings))
-          setNotice({ kind: 'success', text: t('saved') })
+          const echoed = payload?.settings !== null
+            && typeof payload?.settings === 'object'
+            && Object.prototype.hasOwnProperty.call(payload.settings, 'consolidateReasoningEffort')
+          const next = normalizeSettings(payload?.settings)
+          const typed = typeof draft?.consolidateReasoningEffort === 'string' ? draft.consolidateReasoningEffort : ''
+          // An old Host drops the unknown key and echoes settings without it.
+          // Keep what the user typed visible and say it was not saved, instead
+          // of silently clearing the field.
+          setDraft({
+            ...next,
+            consolidateReasoningEffort: echoed ? next.consolidateReasoningEffort : typed,
+          })
+          setNotice(echoed
+            ? { kind: 'success', text: t('saved') }
+            : { kind: 'error', text: t('effortNotSaved') })
           await load()
         } catch (cause) {
           if (!mounted.current) return
@@ -570,6 +680,7 @@ window.__ModuleLoader__.load({
         : []
       const changes = Array.isArray(lastResult?.changes) ? lastResult.changes : []
       const disabled = status.enabled === false
+      const hostStale = typeof status.pluginVersion !== 'string' || status.pluginVersion !== HOST_VERSION
       const maintenancePhase = status.run?.phase === 'maintenance'
 
       const catalogGroups = (catalog?.groups ?? []).map(group => ({
@@ -578,6 +689,9 @@ window.__ModuleLoader__.load({
         models: (group.models ?? []).map(model => ({
           value: `${group.id}/${model.id}`,
           label: model.name !== undefined && model.name !== model.id ? `${model.name}（${model.id}）` : model.id,
+          efforts: Array.isArray(model.efforts) ? model.efforts : [],
+          reasoningKnown: model.reasoningKnown === true,
+          defaultEffort: typeof model.defaultEffort === 'string' ? model.defaultEffort : '',
         })),
       }))
       const modelUnavailable = catalog !== null && catalog.available === false
@@ -585,6 +699,23 @@ window.__ModuleLoader__.load({
       const modelInCatalog = catalogGroups.some(group => group.models.some(model => model.value === currentModel))
       const modelExtra = currentModel.length > 0 && !modelInCatalog ? currentModel : null
       const defaultLabel = typeof status.defaultModel === 'string' ? status.defaultModel : ''
+      const inspectModel = currentModel.length > 0 ? currentModel : defaultLabel
+      const selectedCatalogModel = catalogGroups
+        .flatMap(group => group.models)
+        .find(model => model.value === inspectModel) ?? null
+      const effortOptions = selectedCatalogModel?.efforts ?? []
+      const effortDefault = selectedCatalogModel?.defaultEffort ?? ''
+      const statusModel = status.model ?? {}
+      const statusModelLabel = typeof statusModel.provider === 'string' && statusModel.provider.length > 0
+        && typeof statusModel.model === 'string' && statusModel.model.length > 0
+        ? `${statusModel.provider}/${statusModel.model}`
+        : t('modelUnresolved')
+      const savedEffort = typeof statusModel.reasoningEffort === 'string' ? statusModel.reasoningEffort : ''
+      const draftEffort = typeof draft.consolidateReasoningEffort === 'string' ? draft.consolidateReasoningEffort : ''
+      const effortDisplay = (savedEffort.length > 0 ? savedEffort : draftEffort).length > 0
+        ? (savedEffort.length > 0 ? savedEffort : draftEffort)
+        : t('effortModelDefault')
+      const effortUnsaved = savedEffort.length === 0 && draftEffort.length > 0 ? t('effortUnsaved') : ''
 
       const statusCard = h('div', { className: 'dsm-card' },
         h('div', { className: 'dsm-stats' },
@@ -592,6 +723,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsm-stat' }, h('b', null, String((status.categories ?? []).length)), h('span', null, t('statCategories'))),
           h('div', { className: 'dsm-stat' }, h('b', null, formatChars(status.settings?.injectChars ?? 0)), h('span', null, t('statChars')))),
         h('div', { className: 'dsm-mono dsm-muted' }, status.memoryDir),
+        h('div', { className: 'dsm-mono dsm-muted' },
+          `${t('currentModel')}：${statusModelLabel} · ${t('currentEffort')}：${effortDisplay}${effortUnsaved}`),
         (status.categories ?? []).length > 0
           ? h('div', { className: 'dsm-row' },
             (status.categories ?? []).map(category => h('span', { key: category.name, className: 'dsm-chip' },
@@ -715,10 +848,28 @@ window.__ModuleLoader__.load({
           h(ModelRow, {
             label: t('hintModel'),
             value: currentModel,
-            onChange: set('consolidateModel'),
+            onChange: (value) => setDraft(current => ({
+              ...(current ?? {}),
+              consolidateModel: value,
+              // An effort belongs to one model; keep the pair valid when the
+              // model changes instead of sending a level the new model rejects.
+              consolidateReasoningEffort: '',
+            })),
             groups: catalogGroups,
             extra: modelExtra,
             defaultLabel,
+            loading: catalogLoading,
+            unavailable: modelUnavailable,
+            t,
+          }),
+          h(EffortRow, {
+            label: t('hintReasoning'),
+            value: draft.consolidateReasoningEffort,
+            onChange: set('consolidateReasoningEffort'),
+            efforts: effortOptions,
+            defaultEffort: effortDefault,
+            known: selectedCatalogModel !== null,
+            reasoningKnown: selectedCatalogModel?.reasoningKnown === true,
             loading: catalogLoading,
             unavailable: modelUnavailable,
             t,
@@ -782,6 +933,10 @@ window.__ModuleLoader__.load({
             h('h1', { className: 'dsm-title' }, t('title')),
             h('div', { className: 'dsm-sub' }, t('subtitle'))),
           disabled ? h('div', { className: 'dsm-card dsm-warn dsm-note' }, t('enabledOff')) : null,
+          hostStale
+            ? h('div', { className: 'dsm-card dsm-warn dsm-note' },
+              t('hostStale', { version: typeof status.pluginVersion === 'string' ? status.pluginVersion : '—' }))
+            : null,
           staleError,
           statusCard,
           confirmBox,
@@ -796,6 +951,7 @@ window.__ModuleLoader__.load({
       return {
         enabled: source.enabled !== false,
         consolidateModel: typeof source.consolidateModel === 'string' ? source.consolidateModel : '',
+        consolidateReasoningEffort: typeof source.consolidateReasoningEffort === 'string' ? source.consolidateReasoningEffort : '',
         batchSessions: Number(source.batchSessions ?? 8),
         perSessionTurns: Number(source.perSessionTurns ?? 12),
         onlyRecentDays: Number(source.onlyRecentDays ?? 30),

@@ -39,6 +39,8 @@ export const name = 'memory'
 export const inject = []
 
 const API_PREFIX = '/memory-plugin/api'
+/** Compared by the page so a hot-reloaded Client never reports on an old Host. */
+const PLUGIN_VERSION = '1.1.0'
 /** Upper bound for one JSON request body. */
 const MAX_BODY_BYTES = 262_144
 /** Entry paths carried by one injected message, used to detect a grown catalog. */
@@ -50,6 +52,7 @@ const DEFAULTS = {
   // 整理
   enabled: true,
   consolidateModel: '',
+  consolidateReasoningEffort: '',
   batchSessions: 8,
   perSessionTurns: 12,
   onlyRecentDays: 30,
@@ -76,6 +79,7 @@ const DEFAULTS = {
 const SETTING_KINDS = {
   enabled: 'boolean',
   consolidateModel: 'string',
+  consolidateReasoningEffort: 'string',
   batchSessions: 'number',
   perSessionTurns: 'number',
   onlyRecentDays: 'number',
@@ -215,14 +219,16 @@ export function apply(ctx, rawConfig) {
   }
 
   const modelRoute = () => {
+    const reasoningEffort = config.consolidateReasoningEffort.trim()
+    const effort = reasoningEffort.length > 0 ? { reasoningEffort } : {}
     const configured = config.consolidateModel.trim()
     if (configured.includes('/')) {
       const at = configured.indexOf('/')
-      return { provider: configured.slice(0, at), model: configured.slice(at + 1), source: 'config' }
+      return { provider: configured.slice(0, at), model: configured.slice(at + 1), source: 'config', ...effort }
     }
     const selection = ctx.get('agentDefaultModel')?.currentSelection()
     if (selection !== undefined && typeof selection.provider === 'string' && typeof selection.model === 'string') {
-      return { provider: selection.provider, model: selection.model, source: 'default-selection' }
+      return { provider: selection.provider, model: selection.model, source: 'default-selection', ...effort }
     }
     return undefined
   }
@@ -241,6 +247,15 @@ export function apply(ctx, rawConfig) {
         .catch(() => undefined)
     }
     const value = projectModelCatalog(catalog, error, now)
+    if (refresh) {
+      const models = value.groups.flatMap(group => group.models)
+      const withEfforts = models.filter(model => model.reasoningKnown === true).length
+      await appendLog(
+        root,
+        [`[${new Date().toISOString()}] 模型目录：${models.length} 个模型，${withEfforts} 个带思考档位`],
+        config.logRetain,
+      ).catch(() => undefined)
+    }
     catalogCache.at = now
     catalogCache.value = value
     return value
@@ -387,6 +402,7 @@ export function apply(ctx, rawConfig) {
       ? `${selection.provider}/${selection.model}`
       : ''
     return {
+      pluginVersion: PLUGIN_VERSION,
       enabled: config.enabled,
       memoryDir: root,
       categories: scan.categories.map(name => ({
@@ -406,7 +422,12 @@ export function apply(ctx, rawConfig) {
       settings: config,
       model: route === undefined
         ? { provider: '', model: '', source: 'unresolved' }
-        : { provider: route.provider, model: route.model, source: route.source },
+        : {
+          provider: route.provider,
+          model: route.model,
+          source: route.source,
+          reasoningEffort: route.reasoningEffort ?? '',
+        },
       defaultModel,
       log: await readLog(root, 40),
     }
