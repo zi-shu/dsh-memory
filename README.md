@@ -1,4 +1,4 @@
-# 卡片盒 dsh-zettel —— 适用于 DSH 的本地 Markdown 记忆库
+# 卡片盒 dsh-zettel —— 移植自Rikkahub 适用于 DSH 的本地 Markdown 记忆库
 
 本地 Markdown 记忆库插件。每个会话开始时注入一份记忆清单，模型按需读条目；写入口径只在用户明确要求时触发；整库积累由侧栏「记忆」页手动整理。
 
